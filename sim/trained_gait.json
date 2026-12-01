@@ -1,0 +1,65 @@
+{
+  "score": 0.4158,
+  "parameters": [
+    0.3358803078978424,
+    2.3641441050554537,
+    5.507560823280132,
+    4.036503231406063,
+    2.4965933935941638,
+    0.4790569871572531,
+    0.44814395217828673,
+    0.38643877352623357,
+    0.4236209760130132,
+    0.6310207717272506,
+    0.42723485335833866
+  ],
+  "start_x_m": -0.45,
+  "tread_m": 0.3,
+  "rise_m": 0.08,
+  "steps": 3,
+  "required_progress_m": 1.5,
+  "repeat_trials": [
+    {
+      "progress_m": 0.535,
+      "base_height_m": 0.345,
+      "pitch_rad": 0.152,
+      "roll_rad": 0.198,
+      "sim_seconds": 8.0,
+      "fallen": false
+    },
+    {
+      "progress_m": 0.535,
+      "base_height_m": 0.345,
+      "pitch_rad": 0.152,
+      "roll_rad": 0.198,
+      "sim_seconds": 8.0,
+      "fallen": false
+    },
+    {
+      "progress_m": 0.535,
+      "base_height_m": 0.345,
+      "pitch_rad": 0.152,
+      "roll_rad": 0.198,
+      "sim_seconds": 8.0,
+      "fallen": false
+    },
+    {
+      "progress_m": 0.535,
+      "base_height_m": 0.345,
+      "pitch_rad": 0.152,
+      "roll_rad": 0.198,
+      "sim_seconds": 8.0,
+      "fallen": false
+    },
+    {
+      "progress_m": 0.535,
+      "base_height_m": 0.345,
+      "pitch_rad": 0.152,
+      "roll_rad": 0.198,
+      "sim_seconds": 8.0,
+      "fallen": false
+    }
+  ],
+  "full_traverse_rate": 0.0,
+  "caveat": "Simulation only. Not a hardware stair-climbing or torque validation."
+}

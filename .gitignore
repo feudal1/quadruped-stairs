@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+
+# MuJoCo / training outputs
+MUJOCO_LOG.TXT
+sim/runs/
+*.mp4
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
