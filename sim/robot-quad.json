@@ -1,0 +1,235 @@
+{
+  "format": "quadruped-robot-v1",
+  "revision": "cad-2026-11-26",
+  "coordinateSystem": "CAD X right, Y rear, Z up; metres and radians; torso origin CAD Z=199.5mm (hip pitch axis height)",
+  "calibrated": false,
+  "assumptions": [
+    "Link mass, inertia, friction, servo effort/speed/delay are unmeasured estimates.",
+    "Effort limits are simulation assumptions, not continuous servo ratings.",
+    "No physical deployment approval; stair climbing remains unvalidated."
+  ],
+  "body": {
+    "heightM": 0.1995,
+    "sizeM": [
+      0.2,
+      0.15,
+      0.07
+    ],
+    "massKg": 1.9
+  },
+  "links": {
+    "coxaM": 0.06,
+    "hipZ": 0.0,
+    "upperM": 0.11,
+    "upperPitchRad": 0.3,
+    "lowerM": 0.22,
+    "lowerPitchRad": -1.1994,
+    "footRadiusM": 0.028,
+    "yawMassKg": 0.08,
+    "upperMassKg": 0.16,
+    "lowerMassKg": 0.2,
+    "footMassKg": 0.04
+  },
+  "actuators": {
+    "jointOrder": [
+      "yaw",
+      "hip",
+      "knee"
+    ],
+    "limitsRad": [
+      [
+        -0.7854,
+        0.7854
+      ],
+      [
+        -1.4,
+        1.4
+      ],
+      [
+        -1.4,
+        1.4
+      ]
+    ],
+    "effortNm": [
+      3.5,
+      6.5,
+      6.5
+    ],
+    "maxSpeedRadS": [
+      2.5,
+      2.0,
+      2.0
+    ],
+    "kp": [
+      90,
+      120,
+      120
+    ],
+    "kd": [
+      3,
+      4,
+      4
+    ],
+    "delayS": 0.02,
+    "controlHz": 50
+  },
+  "legs": [
+    {
+      "id": "LF",
+      "name": "左前",
+      "anchorM": [
+        -0.09,
+        -0.087,
+        0
+      ],
+      "yawRad": -2.356194490192345,
+      "servoModels": [
+        "HTD-45H",
+        "HTD-85H",
+        "HTD-85H"
+      ]
+    },
+    {
+      "id": "RF",
+      "name": "右前",
+      "anchorM": [
+        0.09,
+        -0.087,
+        0
+      ],
+      "yawRad": -0.7853981633974483,
+      "servoModels": [
+        "HTD-45H",
+        "HTD-85H",
+        "HTD-85H"
+      ]
+    },
+    {
+      "id": "LR",
+      "name": "左后",
+      "anchorM": [
+        -0.09,
+        0.087,
+        0
+      ],
+      "yawRad": 2.356194490192345,
+      "servoModels": [
+        "HTD-45H",
+        "HTD-85H",
+        "HTD-85H"
+      ]
+    },
+    {
+      "id": "RR",
+      "name": "右后",
+      "anchorM": [
+        0.09,
+        0.087,
+        0
+      ],
+      "yawRad": 0.7853981633974483,
+      "servoModels": [
+        "HTD-45H",
+        "HTD-85H",
+        "HTD-85H"
+      ]
+    }
+  ],
+  "gait": {
+    "heightM": 0.1995,
+    "spread": 1.0,
+    "periodS": 1.1,
+    "duty": 0.75,
+    "liftM": 0.045,
+    "speedMps": 0.12,
+    "yawRps": 0.6,
+    "order": [2, 0, 3, 1]
+  },
+  "calibration": {
+    "jointIds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "zeroTicks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "direction": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "ticksPerRad": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "minTicks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "maxTicks": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "verified": false
+  }
+}

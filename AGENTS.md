@@ -21,6 +21,14 @@ python -m venv .venv
 
 ## 常用命令
 
+平地 creep 行走评估/录像/续训（平地不要用 `train_stairs.py --method sine` 当最终步态；它容易学出弹跳）：
+
+```powershell
+.\.venv\Scripts\python.exe sim\flat_walk.py evaluate --policy seeds\flat-creep-walk.json --seconds 8
+.\.venv\Scripts\python.exe sim\flat_walk.py record --policy seeds\flat-creep-walk.json --output sim\runs\flat-creep-walk.mp4 --seconds 8 --camera fixed
+.\.venv\Scripts\python.exe sim\flat_walk.py train --seconds 8 --generations 5 --population 12 --workers 6 --output sim\runs\flat-creep-new.json
+```
+
 实物四足几何接力续训：
 
 ```powershell

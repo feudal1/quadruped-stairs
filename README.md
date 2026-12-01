@@ -14,6 +14,8 @@
 | `sim/autopilot_realquad.py` | **实物四足几何**续训接力：`--real-quad`，4 腿 × 3 舵机，110/220 mm 腿节，100 mm 级台阶工况 |
 | `sim/autopilot_quad.py` | 理想化大四足对照实验：更长腿、质量缩放、配重，不代表实物 |
 | `sim/quadruped_stairs.py` | 8 舵机矢状面四足筛选模型；腿没有偏航自由度，只用于粗略比较 |
+| `sim/flat_walk.py` | 平地 creep 爬行步态参数搜索、评估和录像；奖励直行、支撑和抗偏航，显式惩罚跳跃/横漂 |
+| `sim/quad_direct.py` + `sim/locomotion.py` + `sim/robot-quad.json` | 实物四足速度指令爬行控制器：三足支撑、逐腿摆动、IK、PD、速率/延迟/力矩约束；从 `feudal3d` 仿真桥复制过来作为平地基准 |
 | `sim/test_stair_models.py` | 物理/运动学/控制器回归测试 |
 | `seeds/` | 续训种子策略；不让大体积 `runs/` 进库 |
 | `sim/results/250mm-open-180mm-policy-20261104.json` | 六足 250 mm 镂空台阶历史基线，主要供回归测试复现 |
@@ -25,6 +27,7 @@
 | `seeds/quadreal-r1445.json` | 实物几何接力最新点 | 训练内 best reach 0.386 m；独立评估成功率 0 | 用于延续 `quadreal` 搜索链，不代表最佳表现 |
 | `seeds/quadreal-r1187.json` | 实物几何历史较高 reach | 训练内 peak climb 0.644 m | 不是完整爬楼成功；仍需复核是否与最新物理惩罚口径一致 |
 | `seeds/quad4-r23.json` | 理想化四足对照 | 训练内 peak climb 0.789 m | 腿长/质量/配重偏离实物，不能外推 |
+| `seeds/flat-creep-walk.json` | 平地 creep 步态冠军 | 8 s 前进 0.733 m，横漂 0.005 m，偏航 -0.001 rad，无腾空样本 | 只是确定性 MuJoCo 行走筛选；舵机零位、摩擦和连续扭矩未标定 |
 | `seeds/spider-11step-eightleg-gap20-train-1801.json` | 旧八肢默认策略 | 历史对照 | 保留给 `train_stair_morphology.py` 默认参数和六足/八肢对照 |
 
 `autopilot_realquad.py` 的目标工况：11 级镂空台阶、踏面 180 mm、缝 20 mm、每级高 100 mm、landing 600 mm；实物四足使用 4.4/8.3/8.3 N·m 执行器假设。`autopilot_quad.py` 是另一组理想化高腿长对照，不要混用结论。
@@ -55,6 +58,24 @@ cd E:\code\quadruped-stairs
 当前 12 个回归测试覆盖：逆运动学、腿长/横向缩放、地形高度图、踏板缝隙、分阶段步态重置、接触落地判定、髋/臂形态参数和配重控制。
 
 ## 跑训练
+
+### 平地 creep 行走
+
+平地不要再走 `train_stairs.py --method sine`：那个开放正弦控制在零台阶目标下会学出“弹跳前进”。平地基准使用 `flat_walk.py` 的 creep/IK 控制器，逐腿摆动、尽量保持支撑，并把腾空、横漂和偏航放进惩罚。
+
+```powershell
+cd E:\code\quadruped-stairs
+# 评估当前冠军
+E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\flat_walk.py evaluate --policy seeds\flat-creep-walk.json --seconds 8
+# 录固定机位视频
+E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\flat_walk.py record --policy seeds\flat-creep-walk.json --output sim\runs\flat-creep-walk.mp4 --seconds 8 --camera fixed
+# 继续搜索步态参数
+E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\flat_walk.py train --seconds 8 --generations 5 --population 12 --workers 6 --seed 2028 --output sim\runs\flat-creep-new.json
+```
+
+当前冠军参数见 `seeds/flat-creep-walk.json`：周期 1.201 s、duty 0.742、抬脚 42.8 mm、指令速度 0.107 m/s、腿部 spread 0.914、身体高度 190 mm。8 秒仿真前进 0.733 m，实际平均速度约 0.092 m/s；这只是平地行走仿真，不证明实物能爬楼。
+
+### 爬楼梯
 
 实物四足几何接力续训（每轮 8 代 CEM，结果写 `sim/runs/quadreal-r*.json/mp4`）：
 
