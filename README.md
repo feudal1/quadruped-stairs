@@ -158,11 +158,25 @@ cd E:\code\quadruped-stairs
 
 实现路径：在 `stair_walk.py` 层面直接下发关节 targets（绕过控制器内部步态相位），复用三段式摆动、地形扫描、median 高度适应；参考系死推算的推进作用保留。这仍然用作弊感知，只验证运动学/时序可行性；之后再换接触反馈或上 RL 残差。
 
+### 时序机第一版实测（2026-12-01 深夜，`sim/climb_walk.py`）
+
+已实现：ADVANCE（四足支撑+参考系推进，迈步时冻结）/STEP 分时状态机；爬升触发（足位前向扫描到竖板，前腿优先）+ 腿跨拉伸触发；落点直接从当前足位扫描（修复触发/落点扫描不一致的空踏死循环）；落点领先上限 0.2 m（前腿抢跑两级导致机体够不上的死锁已消除）；横向纠偏转向。
+
+实测进展（对比均匀相位 crawl）：前腿能受控地踩上第一级踏板不再抢跑、机身最深进到 y=-0.29（竖板前 0.21 m）。**但仍爬不上**，剩余三个问题：
+
+1. **侧向漂移是物理侧推不是行走偏差**：前腿在踏板上发力时反作用力把机身侧推 0.2 m+，转向纠偏拉不回来，机体斜对楼梯、单侧前腿先接触竖板、后腿横向拉爆；
+2. 踏点常落在棱边上（land 0.02 调 0.04 无改善，说明瓶颈不在落点深度）；
+3. 后腿跟随时序仍不对：机身没过竖板前，后腿在平地无事可做，等能扫描到竖板时腿跨已经不够。
+
+参数扫描不敏感（改 land/speed/转向增益结果几乎一样）也佐证瓶颈是接触力学层面的稳定控制，不是时序参数。这意味着**纯规则控制器的天花板到了**：蜘蛛式四足重心高、支撑多边形小，前腿单腿上阶时三足支撑没有足够的抗扰裕度。下一步两条路：
+
+- 加姿态反馈的规则控制：用机体实际俯仰/横滚反馈调整各腿目标高度（姿态稳定器），把侧推扰动吸收掉；
+- 或直接上 RL 残差（spider 仓库路线）：creep/时序机当先验，策略学小修正，训练管线成本更高但上限更高。
+
 ```powershell
-cd E:\code\quadruped-stairs
-# 评估/训练/录像
-E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\stair_walk.py evaluate --policy sim\runs\stair-creep-r1.json --seconds 16
-E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\stair_walk.py train --rise .08 --tread .20 --steps 5 --seconds 16 --generations 4 --population 12 --workers 6 --output sim\runs\stair-creep-new.json
-E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\stair_walk.py record --policy sim\runs\stair-creep-r1.json --output sim\runs\stair-creep.mp4 --seconds 14 --camera tracking
+# 时序机评估/录像/调参
+E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\climb_walk.py evaluate --policy sim\runs\climb-seq-r1.json --seconds 30
+E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\climb_walk.py record --policy sim\runs\climb-seq-r1.json --output sim\runs\climb-seq.mp4 --seconds 30
+E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\climb_walk.py train --iterations 40 --output sim\runs\climb-seq-new.json
 ```
 
