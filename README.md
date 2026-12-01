@@ -121,3 +121,30 @@ cd E:\code\quadruped-stairs
 - 是否改腿型必须先在同一物理口径下做对照仿真；平地 ADAMS 结论不能替代爬楼梯接触仿真。
 - 结构改动要回到 `feudal3d` 的 CAD 正本修改，再同步更新本仓库的 `--real-quad` 几何假设。
 - 实物化前至少还要测：舵机连续扭矩/温升、连杆质量与质心、关节零位/方向/限位、足底摩擦、电池压降、打印件碰撞包络。
+
+## 矮台阶盲爬（creep/IK 扩展，2026-12-01）
+
+`sim/stair_walk.py`：实心矮台阶（默认 80 mm 高 × 200 mm 踏面 × 5 级 + 顶部平台，朝世界 -Y 上行）盲爬评估/训练/录像，复用平地 creep/IK 控制器。为爬楼对控制器做了四处改动（都在 `quad_direct.py`）：
+
+1. **三段式摆腿轨迹**：抬腿-平移-落下（u<0.3 竖直抬起、0.3-0.55 高位平移、0.55-0.9 落下、最后 10% 静止贴地），替代原半程凸包轨迹。原轨迹脚在半程最高点、过棱边时高度不够，直接撞台阶竖板。平地验证不退化：8 s 前进 0.742 m、横漂 5 mm、minSupport 2、success=True。
+2. **航向保持**（`stair_walk.walk_step`）：把机体偏航误差转成修正角速度指令。无偏航反馈时爬楼扰动会让机体甩尾 90° 侧对楼梯（录像证实），平地直走也受益。
+3. **前向落点扫描**（gait 参数 `probeAheadM`，楼梯用 0.12 m）：盲爬固定步幅够不到踏板（速度慢→步幅小→落点永远差几厘米的死循环），扫描前进方向上有更高地面就把落点延进踏板内。**这是作弊感知**，相当于 spider 仓库教师的高度扫描，只用于验证运动学可行性；真盲爬需要换成接触反馈或传感器。
+4. **俯仰跟随**（gait 参数 `pitchFollow`，默认关）：用支撑足前后端高度差估计坡度并压俯参考系。实验效果不稳定，暂不默认启用。
+
+### 教训（不要再踩）
+
+- **不要把 IK 换成机体实际位姿闭环**：推进力正来自“平滑参考系领先机体”的错位，闭环换算后支撑腿指令等于实际足位、推进力归零，平地直接瘫痪（已验证两次）。
+- 竖直 z 也不能闭环：支撑力靠位置控制穿透深度产生，z 闭环是正反馈塌陷。
+
+### 当前结论（诚实版）
+
+前腿能踩上第一级踏板（落点扫描生效），但机体卡在竖板前**无法爬升**：前腿上阶、后腿平地时腿跨被拉到接近奇异，机体被前后腿“撑死”无法跟进，后腿又够不到踏板——典型盲爬 sprawled deadlock。CEM 搜索（`runs/stair-creep-r1/r2.json`）在步态参数空间内找不到解，说明**不是调参问题，是控制结构问题**。后续方向：重心前移/机体俯仰的主动控制、逐步上台阶的步态时序（前腿上一级→后腿跟一级）、或参考 spider 仓库加 RL 残差。
+
+```powershell
+cd E:\code\quadruped-stairs
+# 评估/训练/录像
+E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\stair_walk.py evaluate --policy sim\runs\stair-creep-r1.json --seconds 16
+E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\stair_walk.py train --rise .08 --tread .20 --steps 5 --seconds 16 --generations 4 --population 12 --workers 6 --output sim\runs\stair-creep-new.json
+E:\code\feudal3d\.venv-hexapod\Scripts\python.exe sim\stair_walk.py record --policy sim\runs\stair-creep-r1.json --output sim\runs\stair-creep.mp4 --seconds 14 --camera tracking
+```
+
