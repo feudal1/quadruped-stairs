@@ -98,6 +98,23 @@ cd E:\code\quadruped-stairs
 
 `sim/runs/` 已 gitignore。训练视频和大量中间 JSON 不进仓库；需要长期保留的冠军策略复制到 `seeds/` 并在 README 更新含义。
 
+## 外部参考拆解：`chenpeiting/spider`（2026-12-01）
+
+参考仓库已下载到 `E:\别人的code\spider`（zip 快照，不是 git clone）。它是 Hiwonder SpiderPi 18 舵机六足的 CPG + RL 爬楼项目，**不能直接使用**，但有几项值得移植到本仓库：
+
+- 控制结构：周期性步态先验 + 小幅 RL 残差，标称 `joint target = CPG(phase) + 0.1 * policy(obs)`；不要把爬楼完全交给无约束 RL。
+- 地形配比：flat 10% / rough 40% / stairs 50%；楼梯高度图参数约 **80 mm 级高、200 mm 踏面宽**，对称上坡-平台-下坡，20 秒 episode。
+- 奖励重点：速度跟踪、身体姿态、身体高度、机身非预期接触、动作率、关节速度/加速度、垂直速度、关节力矩、偏航跟踪；不是只奖励前进距离。
+- 部署思路：教师策略可看高度扫描，学生策略只用本体感知历史窗口隐式估计地形。其 student 输入约 23 维 × 历史 10 帧：机体 up projection、上一帧 18 维动作、步态相位 sin/cos、航向误差 sin/cos。
+- 评估指标值得抄：body orientation RMS、cost of transport、foot slip rate、action smoothness、stair traversal distance。
+
+重要警戒：
+
+- 仓库里的 `spider_ik_cpg.py` 确实实现了足端轨迹 + IK，但当前 `spider_env_cfg_*` 实际接线使用的是较简单的关节空间 tripod 振荡器，IK-CPG 文件没有真正接入训练环境；README 对此有夸大。
+- zip 内 `models/*.pt` 只是 Git LFS 指针，不是可用 checkpoint。
+- 仓库没有完整的实物串口/Arduino 部署实现；实物爬楼 GIF 不能当作可复现工程证据。
+- 它是六足 tripod，稳定裕度远大于本仓库的四足 creep；不能直接搬步态相位和步幅。
+
 ## 研究边界
 
 - 论文式「全膝/全肘/内膝肘」分类不能直接套到这台机器人：本机是斜向展开的蜘蛛式四足，腿有垂直偏航轴 + 髋/膝俯仰轴。
