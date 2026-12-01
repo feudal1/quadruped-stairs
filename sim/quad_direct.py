@@ -147,8 +147,9 @@ class QuadSim:
             self.reference[:2] += self.velocity[:2] * period
             error = self.reference[:2] - self.data.qpos[:2]
             norm = np.linalg.norm(error)
-            if norm > .025:
-                self.reference[:2] = self.data.qpos[:2] + error * .025 / norm
+            lead = float(self.gait.get('refLeadM', .025))
+            if norm > lead:
+                self.reference[:2] = self.data.qpos[:2] + error * lead / norm
             self.reference_yaw += self.velocity[2] * period
             stance = [i for i in range(n) if not self.swing[i]]
             if stance:
@@ -180,6 +181,12 @@ class QuadSim:
                     self.starts[i] = self.feet[i]
                     self.ftargets[i] = self.reference + rotation @ self.home[i]
                     self.ftargets[i, :2] += self.velocity[:2] * (self.gait['periodS'] * self.gait['duty'] * .5)
+                    # 爬楼重心前移等效手段：落足点整体往行进方向偏置，后腿落点
+                    # 更靠近/越过竖板，机体不被前后腿跨度撑死（平地默认 0 不影响）。
+                    hspeed = float(np.linalg.norm(self.velocity[:2]))
+                    if hspeed > 1e-4:
+                        direction = self.velocity[:2] / hspeed
+                        self.ftargets[i, :2] += direction * float(self.gait.get('forwardBiasM', 0.))
                     self.ftargets[i, 2] = self.ground_z(*self.ftargets[i, :2]) + self.robot['links']['footRadiusM']
                     # 前向地形扫描（相当于高度计/教师的作弊感知）：盲爬时固定步幅
                     # 够不到踏板（速度小→步幅小→目标点永远落在竖板前的死循环），
@@ -197,7 +204,7 @@ class QuadSim:
                             if z > base_z + .015 and z >= best_z:
                                 best_z, best_d = z, d
                         if best_d > 0.:
-                            land = best_d + .05
+                            land = best_d + float(self.gait.get('probeLandM', .05))
                             self.ftargets[i, 0] = tx + direction[0] * land
                             self.ftargets[i, 1] = ty + direction[1] * land
                             self.ftargets[i, 2] = best_z + self.robot['links']['footRadiusM']
