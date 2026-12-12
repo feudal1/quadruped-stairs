@@ -39,7 +39,7 @@ ARGS = [
 ]
 
 TARGET_CLIMB = 1.32
-MAX_ROUNDS = 1600
+MAX_ROUNDS = 3200
 
 
 def log(msg):

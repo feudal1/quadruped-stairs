@@ -56,7 +56,8 @@ def score_candidate(env, candidate, record_path=None, warm=None):
     morph = candidate[-7:]
     old_path = env.record_path
     if record_path is not None:
-        env.record_path = record_path
+        from video_sink import place_video
+        env.record_path = place_video(record_path)
     if warm is None:
         apply_morphology(env, morph)
         score, info = env.rollout(gait, terrain=True)

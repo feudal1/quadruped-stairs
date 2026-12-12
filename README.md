@@ -122,6 +122,24 @@ cd E:\code\quadruped-stairs
 - 结构改动要回到 `feudal3d` 的 CAD 正本修改，再同步更新本仓库的 `--real-quad` 几何假设。
 - 实物化前至少还要测：舵机连续扭矩/温升、连杆质量与质心、关节零位/方向/限位、足底摩擦、电池压降、打印件碰撞包络。
 
+## 窄梁行走课程（beam curriculum，2026-12-03）
+
+针对爬楼第一级台阶站不稳（单腿上阶后三足支撑侧翻，roll ~0.9 rad）：先在**窄梁**上练横向平衡，再上台阶。`flat_walk.py` 新增 beam 模式（train/record/evaluate 三个子命令通用）：
+
+- `--beam-width W`：非零即开启窄梁。默认**高架梁**——梁顶高 `--beam-height`（默认 50 mm），脚踩空落到旁边地板还能走，但评分按 `offBeamFraction` 重罚（跨梁在地板上走是作弊解，罚 2 分）。
+- `--beam-void`：**悬空梁**——梁是唯一地面，踩空直接失支坠落，彻底堵死跨梁漏洞。`xml_model` 新增 `ground=` 参数把无限平面换成盒子（`QuadSim(ground=...)`）。
+- beam 模式搜索边界放宽：spread 下限 .35（脚 |x|≈0.263·spread 才能收进梁内）、speed 下限 .04、heightM 下限 .15；初值 spread 压到 .45，sigma 放大到 .1，否则全员 0.5 s 内坠落、CEM 无梯度。
+- CEM 修正两处：每代注入现任冠军 `candidates[0]=best_params`；**settle 期坠落的候选不进 elite 均值**（坠崖区得分全同，均值会把搜索拖进死区）。
+
+实测基线（spread .914 平地冠军）上 0.30 m 悬空梁 0.5 s 即坠；spread≈.4 可走但阈值窄。第一轮 10 代后（`runs/beam-void-r1.json`）：spread .355、10 s 走 .42 m、beamSupportFraction 1.0，但仍属边缘策略（另一段 rollout 会坠梁、minSupport 1），需继续训。
+
+```powershell
+# 悬空梁训练/评估/录像
+.\.venv\Scripts\python.exe sim\flat_walk.py train --seconds 12 --generations 15 --population 12 --workers 4 --init sim\runs\beam-void-r1.json --beam-width 0.30 --beam-void --output sim\runs\beam-void-r2.json
+.\.venv\Scripts\python.exe sim\flat_walk.py record --policy sim\runs\beam-void-r1.json --output sim\runs\beam-void-r1.mp4 --seconds 10 --beam-width 0.30 --beam-void --camera tracking
+.\.venv\Scripts\python.exe sim\flat_walk.py evaluate --policy sim\runs\beam-void-r1.json --seconds 10 --beam-width 0.30 --beam-void
+```
+
 ## 矮台阶盲爬（creep/IK 扩展，2026-12-01）
 
 `sim/stair_walk.py`：实心矮台阶（默认 80 mm 高 × 200 mm 踏面 × 5 级 + 顶部平台，朝世界 -Y 上行）盲爬评估/训练/录像，复用平地 creep/IK 控制器。为爬楼对控制器做了四处改动（都在 `quad_direct.py`）：

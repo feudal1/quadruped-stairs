@@ -55,10 +55,16 @@ def ik(robot, i, point):
     limited=np.clip(q,limits[:,0],limits[:,1])
     return limited,float(np.linalg.norm(fk(robot,i,limited)-point))
 
-def xml_model(robot, terrain=(), friction=.9, mass_scale=1., effort_scale=1.):
+def xml_model(robot, terrain=(), friction=.9, mass_scale=1., effort_scale=1., ground=None):
     links=robot['links']; actuator=robot['actuators']; c,u,l=vectors(robot)
     vec=lambda p:' '.join(f'{float(x):.9g}' for x in p)
-    geoms=['<geom name="ground" type="plane" size="100 100 .1" friction="%s .02 .002" rgba=".42 .45 .43 1"/>'%friction]
+    if ground is None:
+        geoms=['<geom name="ground" type="plane" size="100 100 .1" friction="%s .02 .002" rgba=".42 .45 .43 1"/>'%friction]
+    else:
+        # Box ground (e.g. a narrow beam): anything off it is void — there is
+        # no infinite plane to catch stray feet.
+        glo=np.array(ground['min'],dtype=float);ghi=np.array(ground['max'],dtype=float)
+        geoms=[f'<geom name="ground" type="box" pos="{vec((glo+ghi)/2)}" size="{vec((ghi-glo)/2)}" friction="{friction} .02 .002" rgba=".42 .45 .43 1"/>']
     for i,box in enumerate(terrain):
         lo=np.array(box['min'],dtype=float);hi=np.array(box['max'],dtype=float)
         if not np.isfinite([lo,hi]).all() or np.any(hi<=lo): raise ValueError('invalid terrain box')

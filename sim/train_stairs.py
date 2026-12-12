@@ -409,6 +409,9 @@ class StairEnv:
         # ceiling incorrectly treated a valid high position as a fall.
         self.height_ceiling = steps * rise + .75
         self.viewer = None
+        if record_path:
+            from video_sink import place_video
+            record_path = place_video(record_path)
         self.record_path = record_path
         self.renderer = None
         self.tracking_renderer = None

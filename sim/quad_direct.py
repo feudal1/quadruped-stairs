@@ -36,9 +36,9 @@ def load_robot():
 
 
 class QuadSim:
-    def __init__(self, robot=None, terrain=(), start=(0, 0, 0)):
+    def __init__(self, robot=None, terrain=(), start=(0, 0, 0), ground=None):
         self.robot = robot or load_robot()
-        self.model = mj.MjModel.from_xml_string(xml_model(self.robot, terrain))
+        self.model = mj.MjModel.from_xml_string(xml_model(self.robot, terrain, ground=ground))
         self.data = mj.MjData(self.model)
         self.dt = self.model.opt.timestep
         a = self.robot['actuators']
@@ -57,6 +57,7 @@ class QuadSim:
         self.targets = np.zeros(3 * n)
         self.desired = np.zeros(3 * n)
         self.filtered = np.zeros(3 * n)
+        self.residual = np.zeros(3 * n)
         self.queue = deque()
         self.delay = a['delayS']
         self.time = 0.
@@ -238,7 +239,7 @@ class QuadSim:
             for i in range(n):
                 q, _ = ik(self.robot, i, rotation.T @ (self.feet[i] - self.reference))
                 desired.extend(q)
-            self.targets = np.array(desired)
+            self.targets = np.array(desired) + self.residual
         self.filtered += np.clip(self.targets - self.filtered, -rate, rate)
         self.queue.append((self.time + self.delay, self.filtered.copy()))
         while self.queue and self.queue[0][0] <= self.time + 1e-9:
